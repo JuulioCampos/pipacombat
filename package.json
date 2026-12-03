@@ -1,0 +1,16 @@
+{
+  "name": "pipacombat",
+  "version": "1.0.0",
+  "description": "Jogo de pipa com física de linha, pipa e arraia em Three.js",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "test:online": "node test/online.mjs && node test/cliente.mjs",
+    "test": "node test/desbicar.mjs && node test/relo.mjs && node test/passagem.mjs && node test/rabiola.mjs && node test/economia.mjs && node test/idle.mjs"
+  },
+  "dependencies": {
+    "three": "^0.169.0",
+    "ws": "^8.23.1"
+  }
+}

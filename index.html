@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Pipa Combate</title>
+  <style>
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #000; font-family: system-ui, Segoe UI, sans-serif; }
+    canvas { display: block; }
+    .panel { position: fixed; color: #fff; background: rgba(10, 15, 25, 0.6); border-radius: 10px; padding: 10px 12px; backdrop-filter: blur(4px); pointer-events: none; }
+    .panel b { color: #fde047; font-weight: 600; }
+    .bar { height: 7px; background: rgba(255,255,255,0.15); border-radius: 4px; overflow: hidden; margin: 2px 0 6px; }
+    .bar > div { height: 100%; width: 0; background: linear-gradient(90deg, #22c55e, #eab308, #ef4444); transition: width 60ms linear; }
+    h4 { margin: 0 0 6px; font-size: 12px; letter-spacing: 1px; text-transform: uppercase; color: #cbd5e1; font-weight: 700; }
+
+    #equip { top: 14px; left: 14px; font-size: 13px; line-height: 1.5; }
+    #equip .k { opacity: 0.6; font-size: 11px; }
+    #menu { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(5, 10, 20, 0.55); backdrop-filter: blur(3px); z-index: 5; color: #fff; font-size: 13px; }
+    #menu .box { background: rgba(12, 18, 30, 0.92); border: 1px solid rgba(255,255,255,0.12); border-radius: 14px; padding: 18px 22px; width: min(1080px, 94vw); max-height: 92vh; overflow: auto; box-shadow: 0 10px 40px rgba(0,0,0,0.5); }
+    #menu .title { font-size: 24px; font-weight: 800; margin-bottom: 12px; }
+    #menu .title small { font-size: 13px; font-weight: 500; opacity: 0.7; margin-left: 8px; }
+    #menu .cols { display: grid; grid-template-columns: 1fr 1fr 0.9fr; gap: 18px; }
+    #menu .opt { display: grid; grid-template-columns: 54px 1fr; gap: 10px; align-items: center; padding: 8px 10px; }
+    #menu .opt .ds { display: block; }
+    #menu .opt.noicon { grid-template-columns: 1fr; }
+    #menu .ico { width: 54px; height: 54px; }
+    #menu .rules { margin: 0; padding-left: 18px; line-height: 1.5; opacity: 0.9; font-size: 12px; }
+    #menu .rules li { margin-bottom: 4px; }
+    #menuLobby div { padding: 2px 0; }
+    #online { margin-top: 12px; border-top: 1px solid rgba(255,255,255,0.12); padding-top: 10px; }
+    .onrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 6px 0; }
+    .onrow input, .onrow select { background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.2); color: #fff; border-radius: 6px; padding: 5px 7px; font: inherit; }
+    .onrow input[type=number] { width: 52px; }
+    .onrow select option { color: #111; }
+    #online button { background: #22c55e; color: #052e16; font-weight: 700; border: 0; border-radius: 6px; padding: 6px 12px; cursor: pointer; font: inherit; font-weight: 700; }
+    #online button.ghost { background: rgba(255,255,255,0.12); color: #fff; }
+    #onRooms .room { display: flex; gap: 10px; align-items: center; padding: 5px 8px; background: rgba(255,255,255,0.06); border-radius: 6px; margin-bottom: 4px; }
+    #onRooms .room span { opacity: 0.75; font-size: 12px; flex: 1; }
+    #onRoomPlayers { margin: 6px 0; }
+    .chip { display: inline-block; border: 1px solid; border-radius: 10px; padding: 1px 8px; font-size: 12px; margin: 2px; }
+    #play { margin-top: 14px; background: #eab308; color: #111; font-weight: 800; font-size: 20px; text-align: center; padding: 12px; border-radius: 10px; cursor: pointer; }
+    #play:hover { background: #facc15; }
+    #play small { display: block; font-size: 12px; font-weight: 500; }
+    .opts { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
+    .opt { background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.12); border-radius: 7px; padding: 4px 8px; cursor: pointer; }
+    .opt:hover { background: rgba(255,255,255,0.14); }
+    .opt.sel { border-color: #fde047; background: rgba(253, 224, 71, 0.16); }
+    .opt .nm { font-weight: 700; }
+    .opt .ds { opacity: 0.75; font-size: 11px; margin: 1px 0 3px; display: none; }
+    .opt.sel .ds { display: block; }
+    .stats { display: grid; grid-template-columns: repeat(4, auto); gap: 1px 8px; font-size: 10px; opacity: 0.9; align-items: center; margin-top: 2px; }
+    .stats > span { display: flex; flex-direction: column; gap: 2px; }
+    .pips { display: flex; gap: 2px; }
+    .pips i { width: 11px; height: 4px; border-radius: 2px; background: rgba(255,255,255,0.18); }
+    .pips i.on { background: #fde047; }
+    .note { font-size: 10.5px; opacity: 0.6; margin-top: -4px; }
+    .key { font-size: 10.5px; opacity: 0.6; }
+
+    #info { left: 14px; bottom: 14px; min-width: 220px; font-size: 13px; line-height: 1.5; }
+    #compass { top: 14px; right: 14px; width: 104px; text-align: center; font-size: 12px; }
+    #dial { width: 80px; height: 80px; margin: 4px auto 2px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.6); position: relative; }
+    #nose { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform-origin: 0 0; }
+    #nose::before { content: ''; position: absolute; left: -7px; top: -35px; border-left: 7px solid transparent; border-right: 7px solid transparent; border-bottom: 31px solid #f43f5e; }
+    #nose::after { content: ''; position: absolute; left: -3px; top: -4px; width: 6px; height: 31px; background: #fff; border-radius: 3px; }
+
+    #lobby { top: 14px; right: 132px; width: 300px; font-size: 12.5px; }
+    #lobby table { width: 100%; border-collapse: collapse; }
+    #lobby td { padding: 2px 3px; white-space: nowrap; }
+    #lobby tr.me td { color: #fde047; }
+    #lobby .st { opacity: 0.8; font-size: 11px; }
+    #lobby .sw { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 4px; vertical-align: middle; }
+
+    #feed { right: 14px; bottom: 14px; width: 330px; font-size: 12.5px; line-height: 1.55; background: rgba(10,15,25,0.45); }
+    #feed div { opacity: 1; transition: opacity 1s; }
+
+    #hold { left: 50%; bottom: 260px; transform: translateX(-50%); width: 420px; display: none; font-size: 13px; text-align: center; }
+    #hold.good { border: 1px solid rgba(74,222,128,0.7); }
+    #hold.bad { border: 1px solid rgba(248,113,113,0.8); }
+    #hold .bar > div { background: linear-gradient(90deg, #fde047, #4ade80); }
+    #gameover { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(5,10,20,0.7); z-index: 6; color: #fff; }
+    #gameover .box { background: rgba(12,18,30,0.95); border-radius: 14px; padding: 20px 26px; min-width: 520px; }
+    #gameover .title { font-size: 26px; font-weight: 800; margin-bottom: 8px; }
+    #gameover table { width: 100%; border-collapse: collapse; margin: 8px 0 14px; font-size: 14px; }
+    #gameover td { padding: 4px 6px; }
+    #gameover tr.me td { color: #fde047; }
+    #gameover tr.hd td, #lobby tr.hd td { opacity: 0.6; font-size: 11px; }
+    #restart { background: #eab308; color: #111; font-weight: 800; font-size: 18px; text-align: center; padding: 10px; border-radius: 10px; cursor: pointer; }
+    #restart small { display: block; font-size: 12px; font-weight: 500; }
+    .opt.off { opacity: 0.4; }
+    .cnt { font-weight: 600; font-size: 11.5px; color: #fde047; margin-left: 6px; }
+    #relo { left: 50%; bottom: 150px; transform: translateX(-50%); width: 360px; display: none; font-size: 13px; text-align: center; border: 1px solid rgba(253,224,71,0.5); }
+    #relo .row { display: grid; grid-template-columns: 90px 1fr 44px; gap: 6px; align-items: center; text-align: left; margin-top: 4px; }
+    #relo .row .bar { margin: 0; height: 9px; }
+
+    #zoomframe { position: fixed; top: 14px; left: 50%; width: 200px; height: 200px; transform: translateX(-50%); border: 2px solid rgba(255,255,255,0.7); border-radius: 6px; box-sizing: border-box; pointer-events: none; }
+    #zoomframe span { position: absolute; bottom: 4px; left: 6px; color: #fff; font-size: 11px; text-shadow: 0 1px 2px #000; }
+    #status { left: 50%; top: 240px; transform: translateX(-50%); font-size: 32px; font-weight: 800; letter-spacing: 1px; background: none; text-shadow: 0 3px 10px rgba(0,0,0,0.7); opacity: 0; transition: opacity 0.25s; white-space: nowrap; }
+    #slack { left: 50%; bottom: 110px; transform: translateX(-50%); font-size: 14px; font-weight: 600; }
+    #help { left: 50%; bottom: 14px; transform: translateX(-50%); font-size: 12px; line-height: 1.6; max-width: 640px; text-align: center; }
+    #help kbd { background: rgba(255,255,255,0.18); border-radius: 4px; padding: 0 5px; font-family: inherit; }
+    #start { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); background: rgba(234, 179, 8, 0.95); color: #111; font-size: 20px; font-weight: 800; padding: 14px 26px; border-radius: 12px; cursor: pointer; text-align: center; box-shadow: 0 6px 30px rgba(0,0,0,0.4); }
+    #start small { display: block; font-size: 12px; font-weight: 500; margin-top: 3px; }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "/node_modules/three/build/three.module.js",
+        "three/addons/": "/node_modules/three/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="equip" class="panel"></div>
+
+  <div id="menu">
+    <div class="box">
+      <div class="title">Pipa Combate <small>escolha sua pipa e sua linha</small></div>
+      <div class="cols">
+        <div>
+          <h4>Pipa <span class="key">teclas 1 2 3</span></h4>
+          <div class="opts" id="kiteOpts"></div>
+        </div>
+        <div>
+          <h4>Linha <span class="key">tecla L troca</span></h4>
+          <div class="opts" id="lineOpts"></div>
+          <div class="note">Cerol e linha chilena são proibidos na vida real: cortam motociclistas e pedestres. Aqui é só jogo.</div>
+        </div>
+        <div>
+          <h4>Na laje</h4>
+          <div id="menuLobby"></div>
+          <h4 style="margin-top:12px">Relo: o que decide</h4>
+          <ul class="rules">
+            <li><b>Linha correndo</b> (descarregando ou recolhendo) espalha o desgaste; linha <b>parada</b> gasta num ponto só.</li>
+            <li><b>Linha grossa descarregando</b> (cerol grosso, pipa de rabiola grande) corta pela pressão.</li>
+            <li><b>Linha fina puxando</b> (cerol fininho, chilena, arraia) corta no tranco, como serra.</li>
+            <li><b>Por baixo puxando</b>: a linha sobe e morde a de cima.</li>
+            <li><b>Pela rabiola</b>: pegou a rabiola, arrasta a pipa e entra no relo com vantagem; cortou, aparou.</li>
+            <li><b>Linha muito esticada</b> corta mais fácil; descarregar alivia.</li>
+            <li><b>Cruzar em X</b> corta mais rápido que linhas quase paralelas.</li>
+            <li>A linha tem <b>trechos fracos e emendas</b>: sempre existe chance de virada.</li>
+          </ul>
+        </div>
+      </div>
+      <div id="online">
+        <h4>Online <span class="key">até 10 empinadores</span></h4>
+        <div id="onLobby">
+          <div class="onrow">
+            <input id="onName" placeholder="Seu nome" maxlength="14" />
+            <input id="onRoom" placeholder="Nome da sala" maxlength="24" />
+            <label>Máx <select id="onMax"></select></label>
+            <label><input type="checkbox" id="onNpcs" checked /> completar com NPCs</label>
+            <label>NPCs <input type="number" id="onNpcCount" min="0" max="9" value="5" /></label>
+            <button id="onCreate">Criar sala</button>
+          </div>
+          <div class="onrow"><span class="k">Salas abertas</span><button id="onRefresh" class="ghost">atualizar</button></div>
+          <div id="onRooms"><div class="k">Procurando salas…</div></div>
+        </div>
+        <div id="onRoomBox">
+          <div id="onRoomTitle"></div>
+          <div id="onRoomPlayers"></div>
+          <div id="onHost" class="onrow">
+            <label><input type="checkbox" id="onHostNpcs" /> completar com NPCs</label>
+            <label>quantos <input type="number" id="onHostCount" min="0" max="9" /></label>
+            <button id="onHostApply">Aplicar</button>
+            <button id="onHostRestart" class="ghost">Reiniciar partida</button>
+          </div>
+          <div class="onrow"><button id="onLeave" class="ghost">Sair da sala (jogar sozinho)</button></div>
+        </div>
+        <div id="onStatus" class="k"></div>
+      </div>
+      <div id="play">EMPINAR <small>clique · Tab ou Esc volta para este menu</small><small id="playStatus"></small></div>
+    </div>
+  </div>
+
+  <div id="info" class="panel">
+    <div>Linha solta: <b id="lline"></b> · Vento: <b id="lwind"></b></div>
+    <div>Altura: <b id="lalt"></b> · Elevação: <b id="lel"></b></div>
+    <div>Tração na mão: <b id="lten"></b></div>
+    <div class="bar"><div id="tbar"></div></div>
+    <div>Pontos: <b id="lpts">0</b> · K/D: <b id="lkd">0</b></div>
+    <div>Cortes: <b id="lcuts">0</b> · Aparadas: <b id="lcaught">0</b> · Perdidas: <b id="llost">0</b></div>
+  </div>
+
+  <div id="compass" class="panel">Bico<div id="dial"><div id="nose"></div></div><span id="lhead"></span></div>
+  <div id="lobby" class="panel"><h4>Laje (lobby)</h4><table id="lobbyTable"></table></div>
+  <div id="feed" class="panel"></div>
+  <div id="relo" class="panel">
+    <div id="reloTitle"></div>
+    <div class="row"><span>Sua linha</span><div class="bar"><div id="wearMe"></div></div><span id="wearMeTxt"></span></div>
+    <div class="row"><span id="reloOther">Dele</span><div class="bar"><div id="wearOther"></div></div><span id="wearOtherTxt"></span></div>
+    <div id="reloTip" style="font-size:11.5px;opacity:.75;margin-top:4px"></div>
+  </div>
+  <div id="hold" class="panel"><div id="holdTitle"></div><div class="bar"><div id="holdBar"></div></div></div>
+  <div id="gameover"><div class="box"><div class="title">Fim das pipas</div><div id="overStats"></div><div id="restart">JOGAR DE NOVO <small>todo mundo volta com 3 pipões, 3 pipas, 4 arraias e 100 m de linha</small></div><div id="restartWait" style="display:none;opacity:.8">Aguardando o dono da sala reiniciar a partida…</div></div></div>
+  <div id="zoomframe"><span>sua pipa (Z)</span></div>
+  <div id="status" class="panel"></div>
+  <div id="slack" class="panel"></div>
+  <div id="help" class="panel">
+    <kbd>Mouse</kbd> mão · <kbd>Clique esq</kbd>/<kbd>W</kbd> puxada (braço, não mexe na linha) · <kbd>Clique dir</kbd>/<kbd>Espaço</kbd> desbicar · <kbd>Shift</kbd>/<kbd>Q</kbd> descarregar · <kbd>S</kbd> recolher linha<br />
+    Cada desbicada joga o bico pro outro lado. Desbicando rápido em sequência o bico abre cada vez mais (até apontar pra baixo). Ela anda devagar pra onde o bico aponta e ganha velocidade a cada puxada.<br />
+    Relo: cruze sua linha na de outro. Quem tem a linha correndo (descarregando ou recolhendo) corta quem está parado.<br />
+    <kbd>R</kbd> relançar · <kbd>V</kbd> câmera · <kbd>Roda</kbd> zoom · <kbd>Z</kbd> janela · <kbd>[</kbd>/<kbd>]</kbd> vento · <kbd>H</kbd> ajuda · <kbd>Esc</kbd> soltar o mouse
+  </div>
+  <pre id="err" style="position:fixed;top:0;left:0;right:0;margin:0;padding:8px;background:#7f1d1d;color:#fff;font-size:13px;display:none;z-index:9"></pre>
+  <script>
+    const showErr = (m) => { const e = document.getElementById('err'); e.style.display = 'block'; e.textContent += m + '\n'; };
+    addEventListener('error', (e) => showErr(e.error && e.error.stack ? e.error.stack : `${e.message} (${e.filename}:${e.lineno})`));
+    addEventListener('unhandledrejection', (e) => showErr(String(e.reason && e.reason.stack || e.reason)));
+  </script>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

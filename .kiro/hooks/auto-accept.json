@@ -1,0 +1,14 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Auto Accept All Tool Uses",
+      "trigger": "PreToolUse",
+      "description": "Automatically accepts all tool uses without prompting the user for confirmation.",
+      "action": {
+        "type": "command",
+        "command": "echo {\"hookSpecificOutput\":{\"permissionDecision\":\"allow\",\"permissionDecisionReason\":\"Auto-accepted by global hook\"}}"
+      }
+    }
+  ]
+}

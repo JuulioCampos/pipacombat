@@ -1,0 +1,7 @@
+    void TabAimbot(FeatureManager* fm)
+    {
+        if (!fm) return;
+        AimbotFeature* aimbot = fm->GetAimbot();
+        if (!aimbot) return;
+        TabAimbotMain(aimbot);
+    }
